@@ -1,0 +1,8 @@
+[Unit]
+Description=Nazzel: update yt-dlp and smoke-test every platform
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nazzel/deploy/update-ytdlp.sh
