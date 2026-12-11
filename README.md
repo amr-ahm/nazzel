@@ -21,13 +21,28 @@ jobs/                  ملفات مؤقتة لكل عملية تحميل (تُ�
 
 ## 2) التشغيل محليًا
 
+المتطلبات: Node 20 أو أحدث، و yt-dlp، و ffmpeg. التفاصيل الكاملة لكل نظام في **[RUN-LOCALLY.md](RUN-LOCALLY.md)**.
+
 ```bash
-# المتطلبات: node >= 18، ffmpeg، yt-dlp، و curl_cffi (لـ --impersonate)
-pip install -U yt-dlp curl_cffi
-PORT=8090 node server.js
-# الموقع:  http://127.0.0.1:8090
-# الإدارة: http://127.0.0.1:8090/admin   (الرمز في data/admin_token.txt)
+# ويندوز (PowerShell)
+winget install OpenJS.NodeJS.LTS ; winget install yt-dlp.yt-dlp ; winget install Gyan.FFmpeg
+# ماك
+brew install node yt-dlp ffmpeg
 ```
+
+بعد التثبيت، من مجلد المشروع:
+
+```bash
+node server.js
+# الموقع:  http://127.0.0.1:8080
+# الإدارة: http://127.0.0.1:8080/admin   (الرمز في data/admin_token.txt)
+```
+
+أو بضغطة واحدة: `run.bat` على ويندوز، و`./run.sh` على ماك ولينكس.
+
+> مهم: استخدم yt-dlp الأصلي (binary) مش نسخة pip. نسخة pip بتقف عند إصدار قديم على Python 3.10 وبعدها Instagram وX وSnapchat بيبطلوا يشتغلوا. حدّثه بأمر `yt-dlp -U`.
+
+لو عايز لينك عام يفتح من أي موبايل مجانًا وبدون كارت، فيه قسم كامل في RUN-LOCALLY.md عن Tailscale Funnel.
 
 ## 3) متغيرات البيئة
 
