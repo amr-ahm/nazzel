@@ -1,6 +1,10 @@
 # نزّل / Nazzel
 
 موقع تحميل فيديو وصوت من منصات متعددة، بجودة المصدر الأصلية.
+
+> فيه نسختين في المستودع:
+> - **جذر المشروع** — Node + yt-dlp + FFmpeg (النسخة الكاملة، فيها تحويل الصوت).
+> - **`cf/`** — نسخة Cloudflare Workers بـ JavaScript خالص، ست منصات، من غير أي سيرفر. دليلها في [`cf/README-DEPLOY.md`](cf/README-DEPLOY.md).
 Zero-dependency Node server + yt-dlp + FFmpeg. واجهة عربية/إنجليزية، RTL/LTR، وضع ليلي/نهاري، PWA.
 
 ---

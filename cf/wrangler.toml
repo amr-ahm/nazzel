@@ -1,0 +1,11 @@
+name = "nazzel"
+main = "src/index.js"
+compatibility_date = "2025-07-18"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[vars]
+# ADMIN_TOKEN is a secret: set it with `npx wrangler secret put ADMIN_TOKEN`
+# (or put it in .dev.vars for local development). It is never committed.

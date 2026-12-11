@@ -1,0 +1,8 @@
+{
+  "name": "nazzel-cf",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Nazzel on Cloudflare Workers - pure JavaScript extractors, no binaries",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^3.99.0" }
+}

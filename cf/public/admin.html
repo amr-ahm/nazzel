@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Nazzel — لوحة التحكم</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root{--bg:#080b16;--card:#101728;--brd:rgba(255,255,255,.09);--text:#eef1ff;--muted:#9aa3bd;--brand:#6d5efc;--brand2:#12c2e9;--ok:#28d17c;--err:#ff5d6c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .wrap{max-width:1040px;margin:0 auto;padding:24px 18px 60px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+  .login{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--brd);border-radius:18px;padding:24px}
+  input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--brd);background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-size:14px;margin-bottom:10px}
+  button{padding:11px 18px;border-radius:12px;border:0;background:linear-gradient(120deg,var(--brand),var(--brand2));color:#fff;font-weight:800;font-family:inherit;cursor:pointer;font-size:14px}
+  button.ghost{background:transparent;border:1px solid var(--brd);color:var(--text)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+  .kpi{background:var(--card);border:1px solid var(--brd);border-radius:14px;padding:14px}
+  .kpi b{display:block;font-size:22px;line-height:1.2}
+  .kpi span{color:var(--muted);font-size:11.5px}
+  .panel{background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:16px;margin-bottom:14px}
+  .panel h2{font-size:14px;margin:0 0 12px;color:var(--muted);font-weight:700;letter-spacing:.3px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  td:last-child{text-align:left;color:var(--muted)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .row label{flex:1;min-width:140px;font-size:13px}
+  .row input[type=text],.row input[type=number]{margin:0;flex:1}
+  .chk{display:flex;align-items:center;gap:6px;font-size:12.5px;background:rgba(255,255,255,.04);border:1px solid var(--brd);padding:6px 10px;border-radius:9px}
+  .pill{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(40,209,124,.15);color:var(--ok)}
+  .pill.err{background:rgba(255,93,108,.15);color:var(--err)}
+  pre{white-space:pre-wrap;font-size:11.5px;color:var(--muted);margin:0;max-height:220px;overflow:auto}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loginBox" class="login">
+    <h1>لوحة التحكم</h1>
+    <p class="sub">أدخل رمز الإدارة للدخول.</p>
+    <input id="token" type="password" placeholder="Admin token" autocomplete="current-password">
+    <button id="loginBtn">دخول</button>
+    <p id="loginErr" class="sub" style="color:#ff5d6c;margin:10px 0 0" hidden>رمز غير صحيح.</p>
+  </div>
+
+  <div id="dash" class="hide">
+    <h1>لوحة التحكم</h1>
+    <p class="sub" id="serverLine"></p>
+
+    <div class="grid" id="kpis"></div>
+
+    <div class="panel"><h2>أكثر المنصات</h2><table id="platTable"></table></div>
+    <div class="panel"><h2>أكثر الجودات</h2><table id="qualTable"></table></div>
+    <div class="panel">
+      <h2>المنصات المفعّلة</h2>
+      <div class="row" id="platToggles" style="gap:8px"></div>
+    </div>
+    <div class="panel">
+      <h2>هوية الموقع</h2>
+      <div class="row"><label>الاسم (عربي)</label><input id="sNameAr" type="text"></div>
+      <div class="row"><label>الاسم (إنجليزي)</label><input id="sName" type="text"></div>
+      <div class="row"><label>الوصف (عربي)</label><input id="sTagAr" type="text"></div>
+      <div class="row"><label>أقصى جودة (0 = بلا حد)</label><input id="sMax" type="number" min="0" max="4320" step="1"></div>
+      <div class="row"><button id="saveBtn">حفظ</button><span id="saveMsg" class="sub" style="margin:0"></span></div>
+    </div>
+    <div class="panel"><h2>سجل الأخطاء (آخر 20)</h2><pre id="errors"></pre>
+      <div class="row" style="margin-top:10px"><button class="ghost" id="clearErr">مسح السجل</button></div>
+    </div>
+    <div class="row"><button class="ghost" id="logout">خروج</button></div>
+  </div>
+</div>
+<script>
+(function(){
+  var token = sessionStorage.getItem('nz_admin') || '';
+  var $ = function(id){ return document.getElementById(id); };
+
+  function headers(){ return { 'Content-Type':'application/json', 'x-admin-token': token }; }
+
+  function login(){
+    token = $('token').value.trim();
+    fetch('/api/admin/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token: token}) })
+      .then(function(r){ return r.json(); })
+      .then(function(r){
+        if(r.ok){ sessionStorage.setItem('nz_admin', token); $('loginBox').classList.add('hide'); $('dash').classList.remove('hide'); load(); }
+        else { $('loginErr').hidden = false; }
+      }).catch(function(){ $('loginErr').hidden = false; });
+  }
+  $('loginBtn').onclick = login;
+  $('token').addEventListener('keydown', function(e){ if(e.key === 'Enter') login(); });
+
+  function kpi(label, value){ return '<div class="kpi"><b>'+value+'</b><span>'+label+'</span></div>'; }
+
+  function load(){
+    fetch('/api/admin/stats', { headers: headers() }).then(function(r){ if(r.status===401){ throw new Error('auth'); } return r.json(); })
+      .then(function(d){
+        if(!d.ok) return;
+        var s = d.stats, sv = d.server;
+        $('serverLine').textContent = 'الإصدار ' + sv.version + ' · Node ' + sv.node + ' · ' + sv.platform +
+          ' · مدة التشغيل ' + Math.floor(sv.uptimeSec/60) + ' دقيقة · ذاكرة ' + sv.memUsedMb + '/' + sv.memTotalMb + ' MB · مهام نشطة ' + sv.jobsActive + ' (' + sv.jobsQueued + ' في الانتظار)';
+        $('kpis').innerHTML =
+          kpi('زيارات', s.visits) + kpi('تحليلات', s.analyzes) + kpi('طلبات تحميل', s.downloads) +
+          kpi('ناجح', s.success) + kpi('فاشل', s.failed) + kpi('ملغي', s.canceled) +
+          kpi('حجم منزّل', (s.bytes/1073741824).toFixed(2) + ' GB') + kpi('مهام في الذاكرة', sv.jobsKept);
+
+        function table(el, obj){
+          var rows = Object.entries(obj||{}).sort(function(a,b){ return b[1]-a[1]; }).slice(0,10);
+          function esc(v){ return String(v).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+          el.innerHTML = rows.length ? rows.map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>'; }).join('') : '<tr><td>—</td><td></td></tr>';
+        }
+        table($('platTable'), s.byPlatform);
+        table($('qualTable'), s.byQuality);
+
+        var toggles = $('platToggles');
+        toggles.innerHTML = '';
+        var plats = ['tiktok','facebook','instagram','x','pinterest','snapchat'];
+        plats.forEach(function(p){
+          var on = (d.settings.platforms||{})[p] !== false;
+          var lbl = document.createElement('label');
+          lbl.className = 'chk';
+          var cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.checked = on; cb.setAttribute('data-platform', p);
+          lbl.appendChild(cb); lbl.appendChild(document.createTextNode(' ' + p));
+          toggles.appendChild(lbl);
+        });
+
+        $('sNameAr').value = d.settings.siteNameAr || '';
+        $('sName').value = d.settings.siteName || '';
+        $('sTagAr').value = d.settings.taglineAr || '';
+        $('sMax').value = d.settings.maxHeight || 0;
+
+        $('errors').textContent = (s.errors||[]).length
+          ? s.errors.map(function(e){ return e.at + '  [' + (e.platform||'-') + ']  ' + e.code + '  ' + (e.detail||''); }).join('\n')
+          : 'لا يوجد أخطاء.';
+      }).catch(function(){
+        sessionStorage.removeItem('nz_admin'); $('dash').classList.add('hide'); $('loginBox').classList.remove('hide');
+      });
+  }
+
+  $('saveBtn').onclick = function(){
+    var platforms = {};
+    document.querySelectorAll('[data-platform]').forEach(function(cb){ platforms[cb.getAttribute('data-platform')] = cb.checked; });
+    var body = {
+      siteNameAr: $('sNameAr').value, siteName: $('sName').value, taglineAr: $('sTagAr').value,
+      maxHeight: parseInt($('sMax').value||'0',10), platforms: platforms
+    };
+    fetch('/api/admin/settings', { method:'POST', headers: headers(), body: JSON.stringify(body) })
+      .then(function(r){ return r.json(); })
+      .then(function(r){ $('saveMsg').textContent = r.ok ? 'تم الحفظ' : 'فشل'; setTimeout(function(){ $('saveMsg').textContent=''; }, 2500); load(); });
+  };
+  $('clearErr').onclick = function(){
+    fetch('/api/admin/clear-errors', { method:'POST', headers: headers() }).then(function(){ load(); });
+  };
+  $('logout').onclick = function(){ sessionStorage.removeItem('nz_admin'); location.reload(); };
+
+  if(token){ $('loginBox').classList.add('hide'); $('dash').classList.remove('hide'); load(); }
+  setInterval(function(){ if(token && !$('dash').classList.contains('hide')) load(); }, 20000);
+})();
+</script>
+</body>
+</html>
